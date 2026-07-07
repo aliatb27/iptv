@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>القوس بلاير | مشغّل قوائم M3U للشاشات الذكية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<!-- Video.js Player CSS for advanced Smart TV compatibility -->
+<link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
+<style>
+  :root{
+    --bg-void:#07080d;
+    --bg-deep:#0d1220;
+    --bg-panel:#11172a;
+    --gold:#c9a24d;
+    --gold-bright:#e8c878;
+    --wine:#7a2331;
+    --ink:#eee7d8;
+    --ink-dim:#9aa1b4;
+    --line:rgba(201,162,77,0.16);
+    --danger:#e2555a;
+    --ok:#4ade80;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    background:var(--bg-void);color:var(--ink);
+    font-family:'Tajawal',sans-serif;min-height:100vh;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,.display{font-family:'Cairo',sans-serif;}
+  ::-webkit-scrollbar{height:8px;width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--gold);border-radius:4px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:24px 5%;border-bottom:1px solid var(--line);
+    background:linear-gradient(to bottom, rgba(13,18,32,0.9), transparent);
+  }
+  .logo{display:flex;align-items:center;gap:12px;font-family:'Cairo';font-weight:900;font-size:1.6rem;}
+  .logo svg{width:36px;height:36px;}
+  .logo span{color:var(--gold-bright);}
+  .header-actions{display:flex;gap:15px;}
+  .icon-btn{
+    background:rgba(255,255,255,0.05);border:2px solid var(--line);color:var(--ink-dim);
+    padding:10px 20px;border-radius:10px;font-size:1rem;cursor:pointer;font-family:'Tajawal';
+    transition:all .2s;display:flex;align-items:center;gap:8px;
+  }
+  .icon-btn:hover, .icon-btn:focus {
+    border-color:var(--gold);
+    color:var(--gold-bright);
+    background:rgba(201,162,77,0.1);
+  }
+
+  /* Focus State for Smart TV Remote Control Navigation */
+  [tabindex="0"]:focus, button:focus, input:focus, textarea:focus {
+    outline: 4px solid var(--gold-bright) !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 25px rgba(232, 200, 120, 0.8) !important;
+    background: rgba(201,162,77,0.15) !important;
+    transform: scale(1.03);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  /* ===== LANDING / LOAD SCREEN ===== */
+  .landing{
+    min-height:calc(100vh - 90px);display:flex;align-items:center;justify-content:center;
+    padding:4%;
+  }
+  .load-card{
+    width:100%;max-width:680px;background:var(--bg-panel);
+    border:1px solid var(--line);border-radius:20px;padding:48px;
+  }
+  .load-card h2{font-size:2rem;margin-bottom:12px;color:var(--gold-bright);}
+  .load-card p.sub{color:var(--ink-dim);font-size:1.05rem;margin-bottom:32px;line-height:1.8;}
+  .tabs{display:flex;gap:12px;margin-bottom:24px;background:var(--bg-deep);padding:6px;border-radius:12px;}
+  .tab{
+    flex:1;text-align:center;padding:14px;border-radius:9px;cursor:pointer;
+    font-size:1.05rem;font-weight:600;color:var(--ink-dim);transition:all .2s;
+  }
+  .tab.active{
+    background:var(--gold-bright);color:#1a1206;font-weight:700;
+  }
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+  input[type=text], textarea{
+    width:100%;background:var(--bg-deep);border:2px solid var(--line);
+    color:var(--ink);padding:16px 20px;border-radius:12px;font-family:'Tajawal';
+    font-size:1.05rem;margin-bottom:18px;outline:none;transition:border-color .2s;
+  }
+  textarea{min-height:160px;resize:vertical;font-family:monospace;font-size:0.95rem;}
+  .file-drop{
+    border:3px dashed var(--line);border-radius:12px;padding:40px;text-align:center;
+    cursor:pointer;color:var(--ink-dim);font-size:1.1rem;margin-bottom:18px;transition:all .2s;
+  }
+  .file-drop:hover, .file-drop.drag, .file-drop:focus{border-color:var(--gold);background:rgba(201,162,77,0.06);}
+  .btn{
+    width:100%;padding:18px;border-radius:12px;border:none;
+    font-family:'Cairo';font-weight:800;font-size:1.15rem;cursor:pointer;
+    background:var(--gold-bright);color:#1a1206;transition:all .2s;
+  }
+  .btn:hover{box-shadow:0 8px 24px rgba(201,162,77,0.4);transform:translateY(-2px);}
+  .btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;box-shadow:none;}
+  .status-msg{
+    margin-top:18px;padding:14px 20px;border-radius:10px;font-size:1rem;display:none;
+  }
+  .status-msg.error{display:block;background:rgba(226,85,90,0.12);color:var(--danger);border:1px solid rgba(226,85,90,0.3);}
+  .status-msg.loading{display:block;background:rgba(201,162,77,0.1);color:var(--gold-bright);border:1px solid var(--line);}
+  .note{
+    margin-top:28px;padding:16px 20px;background:var(--bg-deep);border-radius:12px;
+    font-size:0.9rem;color:var(--ink-dim);line-height:1.8;border-right:4px solid var(--gold);
+  }
+
+  /* ===== BROWSE VIEW (optimized for 10ft TV UI) ===== */
+  .browse{display:none;}
+  .browse.active{display:block;}
+  .toolbar{
+    display:flex;gap:18px;align-items:center;padding:24px 5%;flex-wrap:wrap;
+    border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg-void);z-index:20;
+  }
+  .search-box{
+    flex:1;min-width:280px;position:relative;
+  }
+  .search-box input{margin:0;padding-right:48px;}
+  .search-box svg{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--ink-dim);}
+  .chip-row{display:flex;gap:10px;overflow-x:auto;max-width:100%;padding:4px 0;}
+  .chip-row::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto;padding:10px 20px;border-radius:24px;border:2px solid var(--line);
+    color:var(--ink-dim);font-size:0.95rem;cursor:pointer;white-space:nowrap;transition:all .2s;
+  }
+  .chip.active, .chip:focus{background:var(--gold-bright);color:#1a1206;border-color:var(--gold-bright);font-weight:700;}
+  .count-badge{color:var(--ink-dim);font-size:0.95rem;white-space:nowrap;}
+
+  .grid-wrap{padding:24px 5% 80px;}
+  .group-title{font-size:1.4rem;font-weight:800;margin:32px 0 18px;display:flex;align-items:center;gap:12px;color:var(--gold-bright);}
+  .group-title .n{font-size:0.85rem;color:var(--ink-dim);font-weight:600;background:var(--bg-panel);padding:4px 14px;border-radius:14px;}
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));gap:20px;
+  }
+  .card{
+    background:var(--bg-panel);border:2px solid var(--line);border-radius:14px;overflow:hidden;
+    cursor:pointer;transition:transform .25s ease, border-color .25s, box-shadow .25s;
+  }
+  .card:hover, .card:focus{
+    transform:translateY(-6px) scale(1.04);
+    border-color:var(--gold-bright);
+    box-shadow: 0 10px 20px rgba(201,162,77,0.25);
+  }
+  .card-thumb{
+    height:120px;position:relative;display:flex;align-items:center;justify-content:center;
+    background:var(--bg-deep);overflow:hidden;
+  }
+  .card-thumb img{width:100%;height:100%;object-fit:cover;}
+  .card-thumb .fallback{
+    font-family:'Cairo';font-weight:800;font-size:2.2rem;color:var(--gold-bright);opacity:0.7;
+  }
+  .card-thumb .play-hover{
+    position:absolute;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;
+    opacity:0;transition:opacity .2s;font-size:1.5rem;color:var(--gold-bright);
+  }
+  .card:hover .play-hover, .card:focus .play-hover{opacity:1;}
+  .card-body{padding:14px 16px;}
+  .card-body h4{font-size:1rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);}
+  .card-body .grp{font-size:0.8rem;color:var(--ink-dim);margin-top:4px;}
+  .fav-btn{
+    position:absolute;top:8px;left:8px;width:32px;height:32px;border-radius:50%;
+    background:rgba(0,0,0,0.6);border:2px solid rgba(255,255,255,0.2);display:flex;
+    align-items:center;justify-content:center;cursor:pointer;z-index:2;transition: all 0.2s;
+  }
+  .fav-btn.active{background:var(--wine);border-color:var(--wine);color:#fff;}
+  .fav-btn:focus{outline:2px solid var(--gold-bright);}
+  .empty-state{text-align:center;padding:100px 20px;color:var(--ink-dim);font-size:1.2rem;}
+
+  /* ===== SMART TV IMMERSIVE PLAYER OVERLAY ===== */
+  .player-overlay{
+    position:fixed;inset:0;z-index:200;background:#000;
+    display:none;align-items:stretch;justify-content:stretch;
+    backdrop-filter:blur(10px);
+  }
+  .player-overlay.open{display:flex;flex-direction:column;}
+  .player-box{
+    width:100%;height:100vh;display:flex;flex-direction:column;background:#000;
+  }
+  .player-frame{
+    flex:1;position:relative;background:#000;
+  }
+  /* Customize VideoJS element for full screen TV performance */
+  .player-frame .video-js {
+    width:100% !important;height:100% !important; 
+  }
+  .player-info{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:20px 40px;
+    background:rgba(17, 23, 42, 0.95);
+    border-top:2px solid var(--line);
+  }
+  .player-info h4{font-family:'Cairo';font-size:1.4rem;color:var(--gold-bright);}
+  .player-close{
+    background:var(--danger);border:none;color:#fff;
+    width:48px;height:48px;border-radius:50%;cursor:pointer;
+    font-size:1.4rem;display:flex;align-items:center;justify-content:center;transition: all 0.2s;
+  }
+  .player-close:focus {outline: 3px solid #fff !important; transform: scale(1.1);}
+  .player-status{position:absolute;top:24px;right:40px;padding:8px 16px;background:rgba(0,0,0,0.8);border-radius:8px;font-size:1rem;color:var(--gold-bright);z-index:300;pointer-events:none;}
+
+  @media(max-width:700px){
+    .load-card{padding:24px;}
+    .grid{grid-template-columns:repeat(auto-fill, minmax(150px,1fr));}
+    .player-info{padding:15px 20px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" tabindex="0">
+    <svg viewBox="0 0 40 40" fill="none"><path d="M6 32 Q20 4 34 32" stroke="var(--gold-bright)" stroke-width="3" stroke-linecap="round"/></svg>
+    القوس <span>بلاير</span>
+  </div>
+  <div class="header-actions" id="headerActions" style="display:none;">
+    <button class="icon-btn" tabindex="0" onclick="reloadSource()">↻ إعادة تحميل</button>
+    <button class="icon-btn" tabindex="0" onclick="clearAll()">✕ مسح البيانات</button>
+  </div>
+</header>
+
+<!-- ============ LOAD SCREEN ============ -->
+<div class="landing" id="landingView">
+  <div class="load-card">
+    <h2>حمّل قائمة التشغيل</h2>
+    <p class="sub">مشغّل عام لملفات M3U/M3U8 — مخصص ومطور بالكامل ليتوافق مع أجهزة التلفزيون الذكية Smart TVs والشاشات الكبيرة لتصفح سهل عبر الريموت كنترول.</p>
+
+    <div class="tabs">
+      <div class="tab active" tabindex="0" data-tab="url">رابط M3U</div>
+      <div class="tab" tabindex="0" data-tab="file">رفع ملف</div>
+      <div class="tab" tabindex="0" data-tab="text">لصق نصي</div>
+    </div>
+
+    <div class="tab-panel active" id="panel-url">
+      <input type="text" id="urlInput" tabindex="0" placeholder="https://example.com/playlist.m3u8">
+      <button class="btn" tabindex="0" onclick="loadFromUrl()">تحميل من الرابط</button>
+    </div>
+
+    <div class="tab-panel" id="panel-file">
+      <div class="file-drop" id="fileDrop" tabindex="0" onclick="document.getElementById('fileInput').click()">
+        📁 اسحب ملف M3U هنا أو اضغط للاختيار
+      </div>
+      <input type="file" id="fileInput" accept=".m3u,.m3u8,text/plain" style="display:none;">
+    </div>
+
+    <div class="tab-panel" id="panel-text">
+      <textarea id="textInput" tabindex="0" placeholder="#EXTM3U
+#EXTINF:-1 group-title=&quot;أفلام&quot;,اسم القناة
+https://example.com/stream.m3u8"></textarea>
+      <button class="btn" tabindex="0" onclick="loadFromText()">تحليل وتحميل</button>
+    </div>
+
+    <div id="statusMsg" class="status-msg"></div>
+
+    <div class="note">
+      ⚠️ تنبيه: لا يتضمن التطبيق أي قائمة قنوات. يرجى استخدام روابط وقنوات مسموح لك قانونياً بمشاهدتها والابتعاد عن المواد المقرصنة.
+    </div>
+  </div>
+</div>
+
+<!-- ============ BROWSE VIEW ============ -->
+<div class="browse" id="browseView">
+  <div class="toolbar">
+    <div class="search-box">
+      <input type="text" id="searchInput" tabindex="0" placeholder="ابحث بالاسم أو التصنيف...">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+    </div>
+    <div class="chip-row" id="categoryChips"></div>
+    <span class="count-badge" id="countBadge"></span>
+  </div>
+  <div class="grid-wrap" id="gridWrap"></div>
+</div>
+
+<!-- ============ PLAYER OVERLAY ============ -->
+<div class="player-overlay" id="playerOverlay">
+  <div class="player-box">
+    <div class="player-frame">
+      <!-- Advanced VideoJS setup optimized for Smart TV layouts -->
+      <video id="videoEl" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto"></video>
+      <p class="player-status" id="playerStatus"></p>
+    </div>
+    <div class="player-info">
+      <h4 id="playerTitle">-</h4>
+      <button class="player-close" tabindex="0" onclick="closePlayer()">✕ إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- Video.js Player Library -->
+<script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+<script>
+// ===================== STATE =====================
+let channels = [];       
+let favorites = new Set(JSON.parse(localStorage.getItem('qplayer_favs') || '[]'));
+let selectedCategory = null;
+let searchQuery = '';
+let player = null; // Changed to VideoJS instance
+let lastSourceType = null;
+let lastSourceValue = '';
+
+// ===================== M3U PARSER =====================
+function extractAttribute(line, attr){
+  const q = new RegExp(attr + '="([^"]*)"', 'i');
+  const m = line.match(q);
+  if(m) return m[1];
+  const sq = new RegExp(attr + "='([^']*)'", 'i');
+  const m2 = line.match(sq);
+  if(m2) return m2[1];
+  return '';
+}
+
+function parseM3U(content){
+  const result = [];
+  const norm = content.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  const lines = norm.split('\n');
+  let i = 0;
+  if(lines.length && lines[0].trim().startsWith('#EXTM3U')) i = 1;
+  let counter = 0;
+
+  while(i < lines.length){
+    const line = lines[i].trim();
+    if(line.startsWith('#EXTINF:')){
+      const logo = extractAttribute(line,'tvg-logo') || extractAttribute(line,'logo');
+      const group = extractAttribute(line,'group-title') || 'أخرى';
+      const tvgName = extractAttribute(line,'tvg-name');
+      const commaIdx = line.lastIndexOf(',');
+      let name = commaIdx !== -1 ? line.substring(commaIdx+1).trim() : '';
+      if(!name) name = tvgName || 'بدون اسم';
+
+      let url = '';
+      let j = i+1;
+      while(j < lines.length){
+        const next = lines[j].trim();
+        if(next === ''){ j++; continue; }
+        if(next.startsWith('#EXTINF:')) break;
+        if(next.startsWith('#')){ j++; continue; }
+        url = next;
+        break;
+      }
+      if(url && /^(https?:|rtmp:|rtsp:|mms:|\/)/.test(url)){
+        counter++;
+        result.push({id:'ch_'+counter, name, logo, group, url});
+      }
+      i = url ? j+1 : j;
+    } else {
+      i++;
+    }
+  }
+  return result;
+}
+
+function groupAndSort(list){
+  const grouped = {};
+  list.forEach(c => {
+    const g = c.group || 'أخرى';
+    if(!grouped[g]) grouped[g] = [];
+    grouped[g].push(c);
+  });
+  return grouped;
+}
+
+// ===================== LOAD HANDLERS =====================
+function setStatus(msg, type){
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg;
+  el.className = 'status-msg ' + (type || '');
+}
+
+function processText(text, sourceType, sourceValue){
+  setStatus('جارٍ التحليل...', 'loading');
+  try{
+    const parsed = parseM3U(text);
+    if(parsed.length === 0){
+      setStatus('لم يتم العثور على قنوات صالحة. تحقق من تنسيق الملف (M3U/M3U8).', 'error');
+      return;
+    }
+    channels = parsed;
+    lastSourceType = sourceType;
+    lastSourceValue = sourceValue;
+    try{
+      localStorage.setItem('qplayer_channels', JSON.stringify(parsed));
+      localStorage.setItem('qplayer_source_type', sourceType);
+      localStorage.setItem('qplayer_source_value', sourceValue);
+    }catch(e){ console.warn('تعذر حفظ المصدر محلياً (قد تكون القائمة كبيرة جداً)', e); }
+    setStatus('', '');
+    showBrowse();
+  }catch(e){
+    console.error(e);
+    setStatus('حدث خطأ أثناء التحليل: ' + e.message, 'error');
+  }
+}
+
+function loadFromUrl(){
+  const url = document.getElementById('urlInput').value.trim();
+  if(!url){ setStatus('الرجاء إدخال رابط صالح.', 'error'); return; }
+  setStatus('جارٍ تحميل الرابط...', 'loading');
+  fetch(url)
+    .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(text => processText(text, 'url', url))
+    .catch(e => {
+      console.error(e);
+      setStatus('تعذر تحميل الرابط (' + e.message + '). قد يكون السيرفر لا يدعم CORS — جرّب رفع الملف مباشرة بدلاً من ذلك.', 'error');
+    });
+}
+
+function loadFromText(){
+  const text = document.getElementById('textInput').value;
+  if(!text.trim()){ setStatus('الرجاء لصق محتوى M3U.', 'error'); return; }
+  processText(text, 'text', text);
+}
+
+document.getElementById('fileInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt){ processText(evt.target.result, 'text', evt.target.result); };
+  reader.onerror = function(){ setStatus('تعذرت قراءة الملف.', 'error'); };
+  reader.readAsText(file);
+});
+
+const fileDrop = document.getElementById('fileDrop');
+['dragover','dragenter'].forEach(evt => fileDrop.addEventListener(evt, e=>{ e.preventDefault(); fileDrop.classList.add('drag'); }));
+['dragleave','drop'].forEach(evt => fileDrop.addEventListener(evt, e=>{ e.preventDefault(); fileDrop.classList.remove('drag'); }));
+fileDrop.addEventListener('drop', function(e){
+  const file = e.dataTransfer.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = evt => processText(evt.target.result, 'text', evt.target.result);
+  reader.readAsText(file);
+});
+
+// ===================== TABS =====================
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    setStatus('', '');
+  });
+});
+
+// ===================== BROWSE VIEW =====================
+function showBrowse(){
+  document.getElementById('landingView').style.display = 'none';
+  document.getElementById('browseView').classList.add('active');
+  document.getElementById('headerActions').style.display = 'flex';
+  renderCategories();
+  renderGrid();
+}
+
+function renderCategories(){
+  const grouped = groupAndSort(channels);
+  const cats = Object.keys(grouped).sort((a,b)=>a.localeCompare(b));
+  const wrap = document.getElementById('categoryChips');
+  wrap.innerHTML = `<div class="chip ${selectedCategory===null?'active':''}" tabindex="0" data-cat="">الكل</div>` +
+    `<div class="chip ${selectedCategory==='__fav__'?'active':''}" tabindex="0" data-cat="__fav__">المفضلة</div>` +
+    cats.map(c => `<div class="chip ${selectedCategory===c?'active':''}" tabindex="0" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</div>`).join('');
+
+  wrap.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      selectedCategory = chip.dataset.cat || null; 
+      renderCategories();
+      renderGrid();
+    });
+  });
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function getFiltered(){
+  let list = channels;
+  if(selectedCategory === '__fav__'){
+    list = list.filter(c => favorites.has(c.id));
+  } else if(selectedCategory){
+    list = list.filter(c => c.group === selectedCategory);
+  }
+  if(searchQuery.trim()){
+    const q = searchQuery.toLowerCase();
+    list = list.filter(c => c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q));
+  }
+  return list;
+}
+
+function renderGrid(){
+  const list = getFiltered();
+  document.getElementById('countBadge').textContent = list.length + ' قناة';
+  const wrap = document.getElementById('gridWrap');
+
+  if(list.length === 0){
+    wrap.innerHTML = `<div class="empty-state">لا توجد نتائج مطابقة.</div>`;
+    return;
+  }
+
+  if(selectedCategory || searchQuery.trim()){
+    wrap.innerHTML = `<div class="grid">${list.map(cardHtml).join('')}</div>`;
+  } else {
+    const grouped = groupAndSort(list);
+    const cats = Object.keys(grouped).sort((a,b)=>a.localeCompare(b));
+    wrap.innerHTML = cats.map(cat => `
+      <div class="group-title">${escapeHtml(cat)} <span class="n">${grouped[cat].length}</span></div>
+      <div class="grid">${grouped[cat].map(cardHtml).join('')}</div>
+    `).join('');
+  }
+  attachCardEvents();
+}
+
+function cardHtml(c){
+  const fav = favorites.has(c.id);
+  return `
+    <div class="card" tabindex="0" data-id="${c.id}">
+      <div class="card-thumb">
+        ${c.logo ? `<img src="${escapeHtml(c.logo)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">` : ''}
+        <div class="fallback" style="${c.logo ? 'display:none;' : ''}">${escapeHtml(c.name.charAt(0).toUpperCase())}</div>
+        <div class="play-hover">▶</div>
+        <div class="fav-btn ${fav?'active':''}" tabindex="0" data-fav="${c.id}">${fav ? '♥' : '♡'}</div>
+      </div>
+      <div class="card-body">
+        <h4>${escapeHtml(c.name)}</h4>
+        <div class="grp">${escapeHtml(c.group)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function attachCardEvents(){
+  document.querySelectorAll('.card').forEach(card=>{
+    card.addEventListener('click', (e)=>{
+      if(e.target.closest('.fav-btn')) return;
+      const id = card.dataset.id;
+      const channel = channels.find(c => c.id === id);
+      if(channel) openPlayer(channel);
+    });
+  });
+  document.querySelectorAll('.fav-btn').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const id = btn.dataset.fav;
+      if(favorites.has(id)) favorites.delete(id); else favorites.add(id);
+      localStorage.setItem('qplayer_favs', JSON.stringify([...favorites]));
+      renderGrid();
+    });
+  });
+}
+
+document.getElementById('searchInput').addEventListener('input', (e)=>{
+  searchQuery = e.target.value;
+  renderGrid();
+});
+
+// ===================== VIDEO.JS TV PLAYER =====================
+function openPlayer(channel){
+  const overlay = document.getElementById('playerOverlay');
+  const status = document.getElementById('playerStatus');
+  document.getElementById('playerTitle').textContent = channel.name;
+  status.textContent = 'جارٍ الاتصال بالبث...';
+  
+  overlay.classList.add('open');
+
+  // Initialize VideoJS if not already created
+  if(!player){
+    player = videojs('videoEl', {
+      controls: true,
+      autoplay: true,
+      fluid: false,
+      responsive: true,
+      userActions: {
+        hotkeys: true
+      }
+    });
+  }
+
+  // Determine stream type
+  let streamType = 'application/x-mpegURL';
+  if (channel.url.includes('.mpd')) {
+    streamType = 'application/dash+xml';
+  } else if (channel.url.includes('.mp3') || channel.url.includes('.wav')) {
+    streamType = 'audio/mpeg';
+  }
+
+  player.src({
+    src: channel.url,
+    type: streamType
+  });
+
+  player.ready(() => {
+    player.play().then(() => {
+      status.textContent = 'بث مباشر نشط';
+      setTimeout(() => status.textContent = '', 4000);
+    }).catch(() => {
+      status.textContent = 'فشل التشغيل التلقائي. اضغط OK لتشغيل القناة.';
+    });
+  });
+
+  player.on('error', () => {
+    status.textContent = 'فشل في تشغيل مصدر البث هذا.';
+  });
+
+  // Immediately shift focus to the close button so TV user can exit easily
+  setTimeout(() => {
+    document.querySelector('.player-close').focus();
+  }, 200);
+}
+
+function closePlayer(){
+  if(player){
+    player.pause();
+  }
+  document.getElementById('playerOverlay').classList.remove('open');
+  // Return focus to the selected channel card
+  const lastCard = document.querySelector('.card:focus') || document.querySelector('.card');
+  if(lastCard) lastCard.focus();
+}
+
+// ===================== SMART TV D-PAD NAVIGATION SYSTEM =====================
+// Simple Euclidean-distance based Spatial Navigation for seamless TV remotes
+document.addEventListener('keydown', function(e) {
+  const active = document.activeElement;
+  
+  // Quick handle Enter on tabindex=0 for TV keyboards without click actions
+  if (e.key === 'Enter') {
+    if (active && active.getAttribute('tabindex') === '0') {
+      if (active.tagName !== 'BUTTON' && active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        active.click();
+      }
+    }
+    return;
+  }
+
+  // Close Player on Back/Backspace/Escape
+  if (e.key === 'Backspace' || e.key === 'Escape') {
+    const overlay = document.getElementById('playerOverlay');
+    if (overlay.classList.contains('open')) {
+      e.preventDefault();
+      closePlayer();
+    }
+    return;
+  }
+
+  const allowedKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  if (!allowedKeys.includes(e.key)) return;
+
+  const focusables = Array.from(document.querySelectorAll('[tabindex="0"], button, input, textarea')).filter(el => {
+    return el.offsetWidth > 0 && el.offsetHeight > 0; // Filter only visible elements
+  });
+
+  if (focusables.length === 0) return;
+  
+  if (!active || active === document.body) {
+    focusables[0].focus();
+    return;
+  }
+
+  e.preventDefault();
+  const activeRect = active.getBoundingClientRect();
+  const activeCenterX = activeRect.left + activeRect.width / 2;
+  const activeCenterY = activeRect.top + activeRect.height / 2;
+
+  let closest = null;
+  let minDistance = Infinity;
+
+  focusables.forEach(el => {
+    if (el === active) return;
+    const rect = el.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    const dx = centerX - activeCenterX;
+    const dy = centerY - activeCenterY;
+
+    let isValid = false;
+    if (e.key === 'ArrowDown' && dy > 10) isValid = true;
+    if (e.key === 'ArrowUp' && dy < -10) isValid = true;
+    if (e.key === 'ArrowRight' && dx > 10) isValid = true;
+    if (e.key === 'ArrowLeft' && dx < -10) isValid = true;
+
+    if (isValid) {
+      // Distance weighting to prioritize current direction axis
+      let dist;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        dist = dy * dy + dx * dx * 2.5; 
+      } else {
+        dist = dx * dx + dy * dy * 2.5; 
+      }
+
+      if (dist < minDistance) {
+        minDistance = dist;
+        closest = el;
+      }
+    }
+  });
+
+  if (closest) closest.focus();
+});
+
+// Auto-focus UI when loaded on TV
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    const initialFocus = document.querySelector('[tabindex="0"], button');
+    if (initialFocus) initialFocus.focus();
+  }, 600);
+});
+
+// ===================== HEADER ACTIONS =====================
+function reloadSource(){
+  if(!lastSourceType) return;
+  if(lastSourceType === 'url'){
+    setStatus('', '');
+    document.getElementById('urlInput').value = lastSourceValue;
+    fetch(lastSourceValue)
+      .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(text => processText(text, 'url', lastSourceValue))
+      .catch(e => alert('تعذر تحديث القائمة من الرابط: ' + e.message));
+  } else {
+    processText(lastSourceValue, 'text', lastSourceValue);
+  }
+}
+
+function clearAll(){
+  channels = [];
+  selectedCategory = null;
+  searchQuery = '';
+  try{
+    localStorage.removeItem('qplayer_channels');
+    localStorage.removeItem('qplayer_source_type');
+    localStorage.removeItem('qplayer_source_value');
+  }catch(e){}
+  document.getElementById('browseView').classList.remove('active');
+  document.getElementById('headerActions').style.display = 'none';
+  document.getElementById('landingView').style.display = 'flex';
+  document.getElementById('urlInput').value = '';
+  document.getElementById('textInput').value = '';
+  setStatus('', '');
+  setTimeout(() => {
+    const tab = document.querySelector('.tab');
+    if(tab) tab.focus();
+  }, 100);
+}
+
+// ===================== RESTORE ON LOAD =====================
+(function restore(){
+  try{
+    const cached = localStorage.getItem('qplayer_channels');
+    const type = localStorage.getItem('qplayer_source_type');
+    const value = localStorage.getItem('qplayer_source_value');
+    if(cached){
+      const parsed = JSON.parse(cached);
+      if(Array.isArray(parsed) && parsed.length > 0){
+        channels = parsed;
+        lastSourceType = type;
+        lastSourceValue = value;
+        showBrowse();
+        return;
+      }
+    }
+  }catch(e){ console.warn('تعذرت استعادة الجلسة السابقة', e); }
+})();
+</script>
+</body>
+</html>
